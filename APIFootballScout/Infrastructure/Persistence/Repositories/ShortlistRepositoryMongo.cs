@@ -3,6 +3,7 @@ using APIFootballScout.Domain.Repository;
 using APIFootballScout.Domain.ShortlistPersonalizada.Aggregate;
 using APIFootballScout.Infrastructure.Persistence.Documents;
 using APIFootballScout.Infrastructure.Persistence.Mappers;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
 
 using MongoDB.Driver;
 
@@ -11,10 +12,19 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
     public class ShortlistRepositoryMongo : IShortlistRepository
     {
         private readonly IMongoCollection<ShortlistDocument> _colecaoShortlist;
-        public ShortlistRepositoryMongo(IMongoClient mongoClient)
+        private readonly IMongoSessionContext _sessionContext;
+
+        public ShortlistRepositoryMongo(IMongoClient mongoClient, IMongoSessionContext sessionContext)
         {
             _colecaoShortlist = HelperObterColecao.ObterColecao<ShortlistDocument>(mongoClient, "shortlists");
+            _sessionContext = sessionContext;
         }
+
+        private IClientSessionHandle Session => _sessionContext.Session;
+
+        public Task RemoverTodasDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default)
+            => _colecaoShortlist.DeleteManyAsync(Session, Builders<ShortlistDocument>.Filter.Eq(s => s.OlheiroId, olheiroId), cancellationToken: cancellationToken);
+
         public async Task AdicionarAsync(Shortlist shortlist, CancellationToken cancellationToken = default)
         {
             shortlist.AtualizarVersao(1);

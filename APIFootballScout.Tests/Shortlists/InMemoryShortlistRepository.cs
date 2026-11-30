@@ -33,6 +33,12 @@ namespace APIFootballScout.Tests.Shortlists
             => Task.FromResult<IReadOnlyList<Shortlist>>(
                 [.. _documentos.Where(d => d.OlheiroId == olheiroId).Select(d => d.MapToDomain())]);
 
+        public Task RemoverTodasDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default)
+        {
+            _documentos.RemoveAll(d => d.OlheiroId == olheiroId);
+            return Task.CompletedTask;
+        }
+
         public Task AtualizarAsync(
             Shortlist shortlist, long expectedVersion, CancellationToken cancellationToken = default)
         {

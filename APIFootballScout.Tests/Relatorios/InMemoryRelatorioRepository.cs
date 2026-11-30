@@ -39,6 +39,12 @@ namespace APIFootballScout.Tests.Relatorios
                     .Where(d => d.JogadorId == jogadorId && d.OlheiroId == olheiroId)
                     .Select(RelatorioMapper.MapToDomain)]);
 
+        public Task RemoverTodosDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default)
+        {
+            _documentos.RemoveAll(d => d.OlheiroId == olheiroId);
+            return Task.CompletedTask;
+        }
+
         public Task AtualizarAsync(
             Relatorio relatorio, long expectedVersion, CancellationToken cancellationToken = default)
         {

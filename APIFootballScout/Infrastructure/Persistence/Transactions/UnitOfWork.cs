@@ -4,7 +4,7 @@ public sealed class MongoUnitOfWork(IMongoSessionContext sessionContext) : IUnit
 {
     public async Task ExecuteInTransactionAsync(Func<Task> operation, CancellationToken cancellationToken = default)
     {
-        
+
         if (sessionContext.Session.IsInTransaction)
         {
             await operation();
