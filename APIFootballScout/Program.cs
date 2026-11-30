@@ -18,6 +18,7 @@ using APIFootballScout.Infrastructure.Context;
 using APIFootballScout.Infrastructure.External;
 using APIFootballScout.Infrastructure.OpenApi;
 using APIFootballScout.Infrastructure.Persistence.Repositories;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
 using APIFootballScout.Infrastructure.Security;
 using APIFootballScout.Infrastructure.SofascoreExternalAdapter;
 using APIFootballScout.Infrastructure.SofascoreExternalAdapter.Acl;
@@ -93,6 +94,8 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddScoped<IMongoSessionContext, MongoSessionContext>();
+builder.Services.AddScoped<IUnitOfWork, MongoUnitOfWork>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton<IPasswordHasher>(new BCryptPasswordHasher(builder.Configuration));
 builder.Services.AddScoped<IUserRepository, UserRepositoryMongo>();
