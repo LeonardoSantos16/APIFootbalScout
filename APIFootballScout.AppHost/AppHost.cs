@@ -1,6 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var mongoServer = builder.AddMongoDB("mongodb");
+var mongoServer = builder.AddMongoDB("mongodb").WithReplicaSet();
 var mongodb = mongoServer.AddDatabase("scoutdb");
 
 var cache = builder.AddRedis("cache");
