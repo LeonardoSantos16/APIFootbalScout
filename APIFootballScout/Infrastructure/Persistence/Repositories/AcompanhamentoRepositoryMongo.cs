@@ -3,6 +3,7 @@ using APIFootballScout.Domain.Base.Exceptions;
 using APIFootballScout.Domain.Repository;
 using APIFootballScout.Infrastructure.Persistence.Documents;
 using APIFootballScout.Infrastructure.Persistence.Mappers;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
 
 using MongoDB.Driver;
 
@@ -12,12 +13,16 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
     {
         private readonly IMongoCollection<DossieDocument> _colecaoDossie;
         private readonly IMongoCollection<ContadorDeAcompanhamentosDocument> _colecaoContadores;
-
-        public AcompanhamentoRepositoryMongo(IMongoClient mongoClient)
+        private readonly IMongoSessionContext _sessionContext;
+        public AcompanhamentoRepositoryMongo(IMongoClient mongoClient, IMongoSessionContext sessionContext)
         {
             _colecaoDossie = HelperObterColecao.ObterColecao<DossieDocument>(mongoClient, "dossies");
             _colecaoContadores = HelperObterColecao.ObterColecao<ContadorDeAcompanhamentosDocument>(mongoClient, "contadores_de_acompanhamentos");
+            _sessionContext = sessionContext;
         }
+
+        private IClientSessionHandle Session => _sessionContext.Session;
+
         public static Task GarantirIndicesAsync(IMongoClient mongoClient, CancellationToken cancellationToken = default)
         {
             var colecao = HelperObterColecao.ObterColecao<DossieDocument>(mongoClient, "dossies");
@@ -56,8 +61,9 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
 
         public async Task RemoverTodosDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default)
         {
-            await _colecaoDossie.DeleteManyAsync(d => d.OlheiroId == olheiroId, cancellationToken);
-            await _colecaoContadores.DeleteOneAsync(c => c.OlheiroId == olheiroId, cancellationToken);
+           await _colecaoDossie.DeleteManyAsync(Session, Builders<DossieDocument>.Filter.Eq(d => d.OlheiroId, olheiroId), cancellationToken: cancellationToken);
+
+           await _colecaoContadores.DeleteOneAsync(Session, Builders<ContadorDeAcompanhamentosDocument>.Filter.Eq(c => c.OlheiroId, olheiroId), cancellationToken: cancellationToken);
         }
 
         public async Task<bool> ReservarVagaDeAcompanhamentoAsync(Guid olheiroId, int limite, CancellationToken cancellationToken = default)

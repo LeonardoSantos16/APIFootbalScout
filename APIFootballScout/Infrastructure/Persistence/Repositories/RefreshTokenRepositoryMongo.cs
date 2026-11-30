@@ -1,4 +1,5 @@
 using APIFootballScout.Infrastructure.Persistence.Documents;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
 
 using MongoDB.Driver;
 
@@ -7,11 +8,15 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
     public class RefreshTokenRepositoryMongo : IRefreshTokenRepository
     {
         private readonly IMongoCollection<RefreshTokenDocument> _colecaoTokens;
+        private readonly IMongoSessionContext _sessionContext;
 
-        public RefreshTokenRepositoryMongo(IMongoClient mongoClient)
+        public RefreshTokenRepositoryMongo(IMongoClient mongoClient, IMongoSessionContext sessionContext)
         {
             _colecaoTokens = HelperObterColecao.ObterColecao<RefreshTokenDocument>(mongoClient, "refresh_tokens");
+            _sessionContext = sessionContext;
         }
+
+        private IClientSessionHandle Session => _sessionContext.Session;
 
         public static Task GarantirIndicesTtlParaTokensVencidosAsync(IMongoClient mongoClient, CancellationToken cancellationToken = default)
         {
@@ -62,6 +67,6 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
                 cancellationToken);
 
         public Task RemoverTodosDoUsuarioAsync(Guid userId, CancellationToken cancellationToken = default)
-            => _colecaoTokens.DeleteManyAsync(t => t.UserId == userId, cancellationToken);
+            => _colecaoTokens.DeleteManyAsync(Session, Builders<RefreshTokenDocument>.Filter.Eq(t => t.UserId, userId), cancellationToken: cancellationToken);
     }
 }
