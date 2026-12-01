@@ -13,5 +13,7 @@ namespace APIFootballScout.Domain.Repository
 
         Task<IReadOnlyList<Shortlist>> ListarPorOlheiroAsync(
             Guid olheiroId, CancellationToken cancellationToken = default);
+
+        Task RemoverTodasDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default);
     }
 }

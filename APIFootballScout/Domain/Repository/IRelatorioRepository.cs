@@ -12,5 +12,7 @@ namespace APIFootballScout.Domain.Repository
         // visao consolidada entre olheiros, e o relatorio alheio nao chega a ser lido.
         Task<IReadOnlyList<Relatorio>> ListarPorJogadorAsync(
             int jogadorId, Guid olheiroId, CancellationToken cancellationToken = default);
+
+        Task RemoverTodosDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default);
     }
 }

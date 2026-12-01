@@ -3,6 +3,7 @@ using APIFootballScout.Domain.RelatorioScouting.Aggregate;
 using APIFootballScout.Domain.Repository;
 using APIFootballScout.Infrastructure.Persistence.Documents;
 using APIFootballScout.Infrastructure.Persistence.Mappers;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
 
 using MongoDB.Driver;
 
@@ -11,11 +12,18 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
     public class RelatorioRepositoryMongo : IRelatorioRepository
     {
         private readonly IMongoCollection<RelatorioDocument> _colecaoRelatorio;
+        private readonly IMongoSessionContext _sessionContext;
 
-        public RelatorioRepositoryMongo(IMongoClient mongoClient)
+        public RelatorioRepositoryMongo(IMongoClient mongoClient, IMongoSessionContext sessionContext)
         {
             _colecaoRelatorio = HelperObterColecao.ObterColecao<RelatorioDocument>(mongoClient, "relatorios");
+            _sessionContext = sessionContext;
         }
+
+        private IClientSessionHandle Session => _sessionContext.Session;
+
+        public Task RemoverTodosDoOlheiroAsync(Guid olheiroId, CancellationToken cancellationToken = default)
+            => _colecaoRelatorio.DeleteManyAsync(Session, Builders<RelatorioDocument>.Filter.Eq(r => r.OlheiroId, olheiroId), cancellationToken: cancellationToken);
 
         public async Task AdicionarAsync(Relatorio relatorio, CancellationToken cancellationToken = default)
         {
