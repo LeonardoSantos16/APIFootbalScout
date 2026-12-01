@@ -1,6 +1,7 @@
-using APIFootballScout.Contracts.Acompanhamento;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+
+using APIFootballScout.Contracts.Acompanhamento;
 
 namespace APIFootballScout.Contracts.ShortlistPersonalizada
 {
@@ -38,5 +39,6 @@ namespace APIFootballScout.Contracts.ShortlistPersonalizada
         string Nome,
         int LimiteDeAlvos,
         IReadOnlyList<AlvoResponseDto> Alvos,
+        long Version,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DinheiroDto? CustoTotal = null);
 }

@@ -1,5 +1,5 @@
 using APIFootballScout.Domain.Base.Exceptions;
-using APIFootballScout.Domain.RelatorioScouting.Agreggate;
+using APIFootballScout.Domain.RelatorioScouting.Aggregate;
 using APIFootballScout.Domain.RelatorioScouting.ValueObject;
 using APIFootballScout.Domain.Repository;
 
@@ -10,12 +10,12 @@ namespace APIFootballScout.Application.RelatorioScouting
         public async Task<RelatorioResult> EditarRascunho(
             EditarRascunhoRelatorioRequest request, CancellationToken cancellationToken)
         {
-           var relatorio = await relatorioRepository.ObterPorIdAsync(request.RelatorioId, request.OlheiroId ,cancellationToken)
-                ?? throw new RecursoNaoEncontradoException("relatorio.nao_encontrado", "O relatório não foi encontrado.");
+            var relatorio = await relatorioRepository.ObterPorIdAsync(request.RelatorioId, request.OlheiroId, cancellationToken)
+                 ?? throw new RecursoNaoEncontradoException("relatorio.nao_encontrado", "O relatório não foi encontrado.");
 
             AplicarEdicao(relatorio, request);
 
-            await relatorioRepository.AtualizarAsync(relatorio, cancellationToken);
+            await relatorioRepository.AtualizarAsync(relatorio, request.ExpectedVersion, cancellationToken);
 
             return relatorio.ParaResult();
         }

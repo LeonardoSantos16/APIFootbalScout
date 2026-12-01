@@ -1,6 +1,6 @@
 using APIFootballScout.Domain.Base.Exceptions;
 using APIFootballScout.Domain.SharedKernel;
-using APIFootballScout.Domain.ShortlistPersonalizada.Agreggate;
+using APIFootballScout.Domain.ShortlistPersonalizada.Aggregate;
 using APIFootballScout.Domain.ShortlistPersonalizada.ValueObject;
 using APIFootballScout.Infrastructure.Persistence.Mappers;
 
@@ -61,6 +61,20 @@ namespace APIFootballScout.Tests.Shortlists
             Assert.Equal([(1001, 1), (1002, 2), (1003, 3)], Ordem(restaurada));
             Assert.Equal(Euros(2), restaurada.Alvos.Single(a => a.JogadorId == 1002).CustoEstimado);
             Assert.Equal(Euros(6), restaurada.CustoTotal);
+        }
+
+        [Fact]
+        public void A_versao_sobrevive_ao_round_trip()
+        {
+            // Arrange
+            var original = ShortlistCom(25, 1001);
+            original.AtualizarVersao(7);
+
+            // Act
+            var restaurada = RoundTrip(original);
+
+            // Assert
+            Assert.Equal(7, restaurada.Version);
         }
 
         [Fact]

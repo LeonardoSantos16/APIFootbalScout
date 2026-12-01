@@ -1,5 +1,5 @@
 ﻿using APIFootballScout.Domain.Base;
-using APIFootballScout.Domain.RelatorioScouting.Agreggate;
+using APIFootballScout.Domain.RelatorioScouting.Aggregate;
 namespace APIFootballScout.Domain.RelatorioScouting.Specifications
 {
     public sealed class RelatorioComConteudoMinimoSpecification(
@@ -10,6 +10,6 @@ namespace APIFootballScout.Domain.RelatorioScouting.Specifications
             conteudo.PontosPositivos.Count >= minimoDePros &&
             conteudo.PontosNegativos.Count >= minimoDeContras &&
             conteudo.PontosPositivos.Sum(p => p.Length) + conteudo.PontosNegativos.Sum(c => c.Length) >= minimoDeCaracteres;
-        
+
     }
 }

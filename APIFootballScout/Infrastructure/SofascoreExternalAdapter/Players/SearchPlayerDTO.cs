@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace APIFootballScout.Infrastructure.SofascoreExternalAdapter.player
+namespace APIFootballScout.Infrastructure.SofascoreExternalAdapter.Players
 {
     public record SofaSearchResponse(
         [property: JsonPropertyName("results")] List<SofaSearchResult> Results
@@ -34,4 +34,3 @@ namespace APIFootballScout.Infrastructure.SofascoreExternalAdapter.player
         [property: JsonPropertyName("alpha2")] string Alpha2
     );
 }
-

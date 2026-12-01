@@ -1,4 +1,4 @@
-using APIFootballScout.Domain.ShortlistPersonalizada.Agreggate;
+using APIFootballScout.Domain.ShortlistPersonalizada.Aggregate;
 
 namespace APIFootballScout.Application.ShortlistPersonalizada
 {
@@ -10,7 +10,8 @@ namespace APIFootballScout.Application.ShortlistPersonalizada
             Nome: shortlist.Nome,
             LimiteDeAlvos: shortlist.Limite.Valor,
             Alvos: shortlist.Alvos.Select(a => a.ParaResult()).ToList(),
-            CustoTotal: shortlist.CustoTotal);
+            CustoTotal: shortlist.CustoTotal,
+            Version: shortlist.Version);
 
         public static AlvoResult ParaResult(this Alvo alvo) => new(
             JogadorId: alvo.JogadorId,

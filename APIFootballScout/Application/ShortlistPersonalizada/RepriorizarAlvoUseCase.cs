@@ -1,6 +1,5 @@
 using APIFootballScout.Domain.Base.Exceptions;
 using APIFootballScout.Domain.Repository;
-using APIFootballScout.Domain.ShortlistPersonalizada.Agreggate;
 using APIFootballScout.Domain.ShortlistPersonalizada.ValueObject;
 
 namespace APIFootballScout.Application.ShortlistPersonalizada
@@ -22,7 +21,7 @@ namespace APIFootballScout.Application.ShortlistPersonalizada
 
             shortlist.AtualizarPrioridade(request.JogadorId, new Prioridade(request.Prioridade));
 
-            await _shortlistRepository.AtualizarAsync(shortlist, cancellationToken);
+            await _shortlistRepository.AtualizarAsync(shortlist, request.ExpectedVersion, cancellationToken);
             return shortlist.ParaResult();
         }
     }

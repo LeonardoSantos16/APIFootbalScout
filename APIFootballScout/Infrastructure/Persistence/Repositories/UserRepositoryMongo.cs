@@ -1,5 +1,7 @@
 using APIFootballScout.Domain.Base.Exceptions;
 using APIFootballScout.Infrastructure.Persistence.Documents;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
+
 using MongoDB.Driver;
 
 namespace APIFootballScout.Infrastructure.Persistence.Repositories
@@ -7,10 +9,28 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
     public class UserRepositoryMongo : IUserRepository
     {
         private readonly IMongoCollection<UserDocument> _colecaoUsuarios;
+        private readonly IMongoSessionContext _sessionContext;
 
-        public UserRepositoryMongo(IMongoClient mongoClient)
+
+        public UserRepositoryMongo(IMongoClient mongoClient, IMongoSessionContext sessionContext)
         {
             _colecaoUsuarios = HelperObterColecao.ObterColecao<UserDocument>(mongoClient, "users");
+            _sessionContext = sessionContext;
+
+        }
+
+        private IClientSessionHandle Session => _sessionContext.Session;
+
+
+        public static Task GarantirIndicesAsync(IMongoClient mongoClient, CancellationToken cancellationToken = default)
+        {
+            var colecao = HelperObterColecao.ObterColecao<UserDocument>(mongoClient, "users");
+
+            var opcoes = new CreateIndexOptions { Name = "idx_email", Unique = true };
+
+            return colecao.Indexes.CreateOneAsync(
+                new CreateIndexModel<UserDocument>(Builders<UserDocument>.IndexKeys.Ascending(u => u.Email), opcoes),
+                cancellationToken: cancellationToken);
         }
 
         public async Task AdicionarAsync(UserDocument user, CancellationToken cancellationToken = default)
@@ -50,6 +70,6 @@ namespace APIFootballScout.Infrastructure.Persistence.Repositories
                 cancellationToken);
 
         public Task RemoverAsync(Guid id, CancellationToken cancellationToken = default)
-            => _colecaoUsuarios.DeleteOneAsync(u => u.Id == id, cancellationToken);
+            => _colecaoUsuarios.DeleteOneAsync(Session, Builders<UserDocument>.Filter.Eq(u => u.Id, id), cancellationToken: cancellationToken);
     }
 }

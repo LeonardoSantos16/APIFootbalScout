@@ -1,6 +1,7 @@
 using APIFootballScout.Application.ShortlistPersonalizada;
 using APIFootballScout.Contracts.ShortlistPersonalizada;
 using APIFootballScout.Infrastructure.Security;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,11 +14,13 @@ namespace APIFootballScout.Controllers
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
-    public class ShortlistController(AdicionarAlvoUseCase _adicionarAlvoUsecase, CriarShortlistUseCase _criarShortlistUseCase,
-        ListarShortlistsDoOlheiroUseCase _listarShortlistDoOlheiroUseCase, ObterShortlistUseCase _obterShortlistUseCase,
-        RemoverAlvoUseCase _removerAlvoUseCase, RepriorizarAlvoUseCase _repriorizarAlvoUseCase) : ControllerBase
+    public class ShortlistController(AdicionarAlvoUseCase adicionarAlvoUseCase, CriarShortlistUseCase criarShortlistUseCase,
+        ListarShortlistsDoOlheiroUseCase listarShortlistDoOlheiroUseCase, ObterShortlistUseCase obterShortlistUseCase,
+        RemoverAlvoUseCase removerAlvoUseCase, RepriorizarAlvoUseCase repriorizarAlvoUseCase) : ControllerBase
     {
         private Guid OlheiroId => User.ObterUserId();
 
@@ -26,8 +29,10 @@ namespace APIFootballScout.Controllers
         public async Task<ActionResult<ShortlistResponseDto>> Criar(
             [FromBody] CriarShortlistRequestDto dto, CancellationToken cancellationToken)
         {
-            var shortlistCriada = await _criarShortlistUseCase.CriarShortlist(
+            var shortlistCriada = await criarShortlistUseCase.CriarShortlist(
                 dto.ParaRequest(OlheiroId), cancellationToken);
+
+            VersionETag.Set(Response, shortlistCriada.Version);
 
             return CreatedAtAction(
                 nameof(Obter),
@@ -40,8 +45,10 @@ namespace APIFootballScout.Controllers
         public async Task<ActionResult<ShortlistResponseDto>> Obter(
             [FromRoute] Guid shortlistId, CancellationToken cancellationToken)
         {
-            var shortlist = await _obterShortlistUseCase.ObterShortlist(
+            var shortlist = await obterShortlistUseCase.ObterShortlist(
                 ShortlistDtoMappers.ParaRequest(OlheiroId, shortlistId), cancellationToken);
+
+            VersionETag.Set(Response, shortlist.Version);
 
             return Ok(shortlist.ParaResponse());
         }
@@ -51,7 +58,7 @@ namespace APIFootballScout.Controllers
         public async Task<ActionResult<IReadOnlyList<ShortlistResponseDto>>> Listar(
             CancellationToken cancellationToken)
         {
-            var shortlists = await _listarShortlistDoOlheiroUseCase.ListarShortlists(
+            var shortlists = await listarShortlistDoOlheiroUseCase.ListarShortlists(
                 ShortlistDtoMappers.ParaRequest(OlheiroId), cancellationToken);
 
             return Ok(shortlists.ParaResponse());
@@ -62,10 +69,16 @@ namespace APIFootballScout.Controllers
         public async Task<ActionResult<ShortlistResponseDto>> AdicionarAlvo(
             [FromRoute] Guid shortlistId,
             [FromBody] AdicionarAlvoRequestDto dto,
+            [FromHeader(Name = "If-Match")] string? ifMatch,
             CancellationToken cancellationToken)
         {
-            var shortlist = await _adicionarAlvoUsecase.AdicionarAlvo(
-                dto.ParaRequest(OlheiroId, shortlistId), cancellationToken);
+            if (!VersionETag.TryParse(ifMatch, out var expectedVersion))
+                return VersaoAusente();
+
+            var shortlist = await adicionarAlvoUseCase.AdicionarAlvo(
+                dto.ParaRequest(OlheiroId, shortlistId, expectedVersion), cancellationToken);
+
+            VersionETag.Set(Response, shortlist.Version);
 
             return CreatedAtAction(
                 nameof(Obter),
@@ -79,10 +92,16 @@ namespace APIFootballScout.Controllers
             [FromRoute] Guid shortlistId,
             [FromRoute] int jogadorId,
             [FromBody] RepriorizarAlvoRequestDto dto,
+            [FromHeader(Name = "If-Match")] string? ifMatch,
             CancellationToken cancellationToken)
         {
-            var shortlist = await _repriorizarAlvoUseCase.RepriorizarAlvo(
-                dto.ParaRequest(OlheiroId, shortlistId, jogadorId), cancellationToken);
+            if (!VersionETag.TryParse(ifMatch, out var expectedVersion))
+                return VersaoAusente();
+
+            var shortlist = await repriorizarAlvoUseCase.RepriorizarAlvo(
+                dto.ParaRequest(OlheiroId, shortlistId, jogadorId, expectedVersion), cancellationToken);
+
+            VersionETag.Set(Response, shortlist.Version);
 
             return Ok(shortlist.ParaResponse());
         }
@@ -92,12 +111,24 @@ namespace APIFootballScout.Controllers
         public async Task<ActionResult<ShortlistResponseDto>> DeletarAlvo(
             [FromRoute] Guid shortlistId,
             [FromRoute] int jogadorId,
+            [FromHeader(Name = "If-Match")] string? ifMatch,
             CancellationToken cancellationToken)
         {
-            var shortlist = await _removerAlvoUseCase.RemoverAlvo(
-                ShortlistDtoMappers.ParaRequest(OlheiroId, shortlistId, jogadorId), cancellationToken);
+            if (!VersionETag.TryParse(ifMatch, out var expectedVersion))
+                return VersaoAusente();
+
+            var shortlist = await removerAlvoUseCase.RemoverAlvo(
+                ShortlistDtoMappers.ParaRequest(OlheiroId, shortlistId, jogadorId, expectedVersion), cancellationToken);
+
+            VersionETag.Set(Response, shortlist.Version);
 
             return Ok(shortlist.ParaResponse());
         }
+
+        private ObjectResult VersaoAusente()
+            => Problem(
+                statusCode: StatusCodes.Status428PreconditionRequired,
+                title: "Precondition required",
+                detail: "Envie o header If-Match com a versao da shortlist recebida no ETag.");
     }
 }

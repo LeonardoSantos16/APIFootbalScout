@@ -1,5 +1,5 @@
 using APIFootballScout.Domain.Base.Exceptions;
-using APIFootballScout.Domain.RelatorioScouting.Agreggate;
+using APIFootballScout.Domain.RelatorioScouting.Aggregate;
 using APIFootballScout.Domain.RelatorioScouting.Specifications;
 using APIFootballScout.Domain.RelatorioScouting.ValueObject;
 using APIFootballScout.Infrastructure.Persistence.Documents;
@@ -64,6 +64,20 @@ namespace APIFootballScout.Tests.Relatorios
             Assert.Equal(Parecer.Monitorar, restaurado.Parecer);
             Assert.Null(restaurado.FinalizadoEm);
             Assert.Null(restaurado.CorrigeRelatorioId);
+        }
+
+        [Fact]
+        public void A_versao_sobrevive_ao_round_trip()
+        {
+            // Arrange
+            var original = NovoRascunho();
+            original.AtualizarVersao(7);
+
+            // Act
+            var restaurado = RoundTrip(original);
+
+            // Assert
+            Assert.Equal(7, restaurado.Version);
         }
 
         [Fact]

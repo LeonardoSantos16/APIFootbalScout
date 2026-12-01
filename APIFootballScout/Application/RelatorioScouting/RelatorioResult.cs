@@ -1,4 +1,4 @@
-using APIFootballScout.Domain.RelatorioScouting.Agreggate;
+using APIFootballScout.Domain.RelatorioScouting.Aggregate;
 using APIFootballScout.Domain.RelatorioScouting.ValueObject;
 
 namespace APIFootballScout.Application.RelatorioScouting
@@ -16,5 +16,6 @@ namespace APIFootballScout.Application.RelatorioScouting
         DateTimeOffset ObservadoEm,
         DateTimeOffset EscritoEm,
         DateTimeOffset? FinalizadoEm,
-        Guid? CorrigeRelatorioId);
+        Guid? CorrigeRelatorioId,
+        long Version);
 }

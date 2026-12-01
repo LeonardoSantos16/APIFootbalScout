@@ -1,3 +1,6 @@
+using System.Text;
+using System.Text.Json.Serialization;
+
 using APIFootballScout;
 using APIFootballScout.Application;
 using APIFootballScout.Application.Acompanhamento;
@@ -15,18 +18,20 @@ using APIFootballScout.Infrastructure.Context;
 using APIFootballScout.Infrastructure.External;
 using APIFootballScout.Infrastructure.OpenApi;
 using APIFootballScout.Infrastructure.Persistence.Repositories;
+using APIFootballScout.Infrastructure.Persistence.Transactions;
 using APIFootballScout.Infrastructure.Security;
 using APIFootballScout.Infrastructure.SofascoreExternalAdapter;
 using APIFootballScout.Infrastructure.SofascoreExternalAdapter.Acl;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+
 using MongoDB.Driver;
+
 using Refit;
-using System.Text;
-using System.Text.Json.Serialization;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -89,6 +94,8 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddScoped<IMongoSessionContext, MongoSessionContext>();
+builder.Services.AddScoped<IUnitOfWork, MongoUnitOfWork>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton<IPasswordHasher>(new BCryptPasswordHasher(builder.Configuration));
 builder.Services.AddScoped<IUserRepository, UserRepositoryMongo>();
@@ -190,6 +197,9 @@ using (var scope = app.Services.CreateScope())
     // R1.2 - indice unico parcial em (olheiro_id, jogador_id) restrito a status Ativo.
     var mongoClient = scope.ServiceProvider.GetRequiredService<IMongoClient>();
     await AcompanhamentoRepositoryMongo.GarantirIndicesAsync(mongoClient);
+    await UserRepositoryMongo.GarantirIndicesAsync(mongoClient);
+    await RefreshTokenRepositoryMongo.GarantirIndicesAsync(mongoClient);
+    await RefreshTokenRepositoryMongo.GarantirIndicesTtlParaTokensVencidosAsync(mongoClient);
 }
 
 app.MapControllers();
